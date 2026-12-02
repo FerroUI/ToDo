@@ -19,7 +19,8 @@ todo-controls.workspace = true
 todo-ui.workspace = true
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
-ferroui-browser.workspace = true
+# The render backend of the browser platform: the workspace entry of FerroUI has no default features.
+ferroui-browser = { workspace = true, features = ["skia"] }
 # The four standard weights of Inter: To Do names no Thin or Light. A path dependency, because the
 # workspace entry keeps the default features (FerroUI/docs/apps.md, section 5).
 ferroui-fonts-inter = { path = "../../FerroUI/src/FerroUI.Fonts.Inter", default-features = false }
