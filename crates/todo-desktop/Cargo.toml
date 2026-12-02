@@ -20,7 +20,9 @@ todo-ui.workspace = true
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
 ferroui-desktop.workspace = true
-ferroui-fonts-inter.workspace = true
+# The four standard weights of Inter: To Do names no Thin or Light. A path dependency, because the
+# workspace entry keeps the default features (FerroUI/docs/apps.md, section 5).
+ferroui-fonts-inter = { path = "../../FerroUI/src/FerroUI.Fonts.Inter", default-features = false }
 chrono = { workspace = true, features = ["clock"] }
 url.workspace = true
 serde.workspace = true
