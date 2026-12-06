@@ -61,12 +61,12 @@ export function touchInput(ui) {
       await frame();
     }
   }
-  async function tap(point) {
-    await frame();
+  async function tap(point, { settle = true } = {}) {
+    if (settle) await frame();
     // Pipeline touchEnd immediately behind touchStart so a slow software-WebGPU
     // frame on pointerdown cannot trip the 300ms Holding recognizer.
     const started = start(point);
-    const ended = finish();
+    const ended = finish(false, { settle });
     await started;
     await ended;
   }

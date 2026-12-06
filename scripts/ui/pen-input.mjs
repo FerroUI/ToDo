@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { sleep } from "../../FerroUI/scripts/browser/harness.mjs";
 import { button, center, noDetails } from "./touch-input.mjs";
 import { dropMarker, endSelection, noTransient, topTasks } from "./touch-combination-helpers.mjs";
 import { prepareTabInterruption } from "./tab-interruption.mjs";
@@ -57,6 +58,9 @@ export async function verifyPenCancellation(ctx) {
         await noTransient(ctx, "mixed pen/finger contact clears feedback");
         assert.deepEqual(await saved(), baseline, "mixed-device cancellation keeps every saved field");
       }
+      // Clear the native 500ms double-tap window from the preceding pen release at the
+      // same row so the next press begins a fresh click_count=1 Holding gesture.
+      await sleep(550);
       await send("mousePressed", center(await ctx.row(tasks[1].title)));
       await control(button("Exit task selection"), "native pen Holding enters selection");
       const row = await ctx.row(tasks[0].title), point = { x: center(row).x, y: row.y + row.height * .2 };

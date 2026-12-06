@@ -1,7 +1,11 @@
+import { sleep } from "../../FerroUI/scripts/browser/harness.mjs";
 import { center } from "./touch-input.mjs";
 import { revealSidebarControls } from "./sidebar-viewport.mjs";
 
 export async function holdSidebar(ctx, match, kind) {
+  // Clear any native 500ms double-tap window from an immediately preceding tap on
+  // the same sidebar row so Holding starts reliably with click_count=1.
+  await sleep(550);
   await ctx.touch.start(center(await ctx.control(match, `touch ${kind} source`)));
   await ctx.until(async () => (await ctx.snapshot()).elements.some(element =>
     element.name === "TouchGestureMessage" && element.text === `Drag to move ${kind}`), `native ${kind} hold feedback`);

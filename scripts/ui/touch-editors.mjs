@@ -41,8 +41,11 @@ export async function verifyDrawerEditor(ctx) {
   // press, so its click count starts a new sequence. Native selection opens its edit menu.
   const currentText = textPresenter(await snapshot(), "SearchTasks");
   const word = { x: currentText.x + 18, y: centerY(currentText) };
-  await touch.tap(word);
-  await touch.tap(word);
+  await touch.frame();
+  await touch.tap(word, { settle: false });
+  await touch.tap(word, { settle: false });
+  await touch.frame();
+  await touch.frame();
   await until(async () => nativeEditMenu(await snapshot()), "native word-selection edit menu");
   const selected = one((await snapshot()).elements, named("SearchTasks"), "drawer beneath the native edit menu");
   assert.equal(selected.text, query, "word selection preserves the search draft");
@@ -57,8 +60,11 @@ export async function verifyDrawerEditor(ctx) {
   assert.equal(restored.text, query, "Escape dismisses only the edit menu without changing the search draft");
   const again = textPresenter(await snapshot(), "SearchTasks");
   const secondWord = { x: again.x + 80, y: centerY(again) };
-  await touch.tap(secondWord);
-  await touch.tap(secondWord);
+  await touch.frame();
+  await touch.tap(secondWord, { settle: false });
+  await touch.tap(secondWord, { settle: false });
+  await touch.frame();
+  await touch.frame();
   await until(async () => nativeEditMenu(await snapshot()), "native edit menu before browser Back");
   await browserBack(page);
   await until(async () => !(await snapshot()).elements.some(element => element.type.endsWith("MenuItem")),
