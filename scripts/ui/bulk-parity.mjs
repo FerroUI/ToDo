@@ -135,15 +135,19 @@ export async function verifyBulkParity(ui) {
     try {
       await touch.start(center(await control(button(a.title), "held selected task")));
       // The native Holding recognizer owns its 300ms timer. Selection already exists,
-      // so allow that timer before moving the same real contact.
-      await sleep(450);
+      // so allow that timer and a SwiftShader frame before moving the same real contact.
+      await sleep(750);
+      await touch.frame();
+      await touch.frame();
       const target = await control(button(b.title), "touch block insertion target");
       await touch.move({ x: target.x + target.width / 2, y: target.y + target.height * .2 });
       await touch.end();
       await until(async () => JSON.stringify(await order(source.id)) === JSON.stringify([copies[0].id, a.id, d.id, copies[1].id]), "held touch drag preserves both selected tasks");
       const beforeTouchCancel = await saved();
       await touch.start(center(await control(button(a.title), "held task for cancellation")));
-      await sleep(450);
+      await sleep(750);
+      await touch.frame();
+      await touch.frame();
       const cancelTarget = await control(button(c.title), "cancelled touch target");
       await touch.move({ x: cancelTarget.x + cancelTarget.width / 2, y: cancelTarget.y + cancelTarget.height * .2 });
       await touch.cancel();

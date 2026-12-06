@@ -71,8 +71,14 @@ export function touchInput(ui) {
     return target;
   }
   async function swipe(from, to, cancel = false) {
-    await start(from);
-    await move(to);
+    await frame();
+    await frame();
+    // Pipeline the initial touchMove immediately behind touchStart so a slow
+    // software-WebGPU frame on pointerdown cannot trip the 300ms Holding timer.
+    const started = start(from);
+    const moved = move(to);
+    await started;
+    await moved;
     await finish(cancel);
   }
   return { start, startContacts, move, moveContact, addContact, releaseContact,

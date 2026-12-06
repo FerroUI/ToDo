@@ -19,6 +19,8 @@ export function sidebarViewport(view) {
 // cleanup after a rejected gesture: that would obscure capture/release failures.
 export async function revealSidebarControls(ui, matches, label, { touch, edgeMargin = 0, fractions = matches.map(() => .5) } = {}) {
   assert(fractions.length === matches.length && fractions.every(value => value >= 0 && value <= 1));
+  // Move the mouse off previously clicked sidebar rows so hover tooltips cannot obscure targets.
+  if (!touch && typeof ui.page.mouseMove === "function") await ui.page.mouseMove(0, 0);
   let scanningDown = false;
   for (let attempt = 0; attempt < 40; attempt++) {
     const view = await ui.snapshot(), clip = sidebarViewport(view);
