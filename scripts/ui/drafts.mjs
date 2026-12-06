@@ -23,14 +23,19 @@ export async function verifyDrafts(ui, taskId) {
   await control(element => element.name === "NewTask", "list composer after closing details");
 
   const query = "Unsubmitted narrow search";
-  // Focus SearchTasks first, then insert the query atomically so the 180ms desktop
-  // search debounce is still pending when the compact resize arrives under SwiftShader.
+  // Focus SearchTasks and drain pending SwiftShader frames before inserting the query and
+  // requesting the compact resize together so ResizeObserver delivers the narrow viewport
+  // before the 180ms desktop search debounce can fire under software WebGPU.
   await ui.clickControl(element => element.name === "SearchTasks", "SearchTasks");
   await page.press("a", ["ctrl"]);
-  const inserted = await page.send("Input.insertText", { text: query });
+  await page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
+  const [inserted] = await Promise.all([
+    page.send("Input.insertText", { text: query }),
+    page.resize(390, 844),
+  ]);
   assert(!inserted?.error, inserted?.error?.message);
-  // Do not wait for another control: resize while the desktop debounce is pending.
-  await resize(390, 844);
+  await until(async () => Math.abs((await snapshot()).width - 390) < 1, "the 390 × 844 viewport");
+  await page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
   await sleep(250);
   const title = (await saved()).tasks.find(task => task.id === taskId).title;
   await control(element => element.type.endsWith("TextBlock") && element.text === title,
