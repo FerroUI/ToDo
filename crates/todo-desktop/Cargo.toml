@@ -20,6 +20,7 @@ todo-ui.workspace = true
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
 ferroui-desktop.workspace = true
+ferroui-progpu.workspace = true
 ferroui-fonts-inter.workspace = true
 chrono = { workspace = true, features = ["clock"] }
 url.workspace = true

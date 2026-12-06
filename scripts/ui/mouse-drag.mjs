@@ -30,12 +30,19 @@ export async function dragControls(ui, from, to, { fraction = 0.5, cancel = fals
       state.mouse = { x, y };
       await send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, buttons: 1, pointerType: "mouse" });
     };
+    const settleFrame = async () => {
+      if (typeof ui.page.evaluate === "function") {
+        await ui.page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
+      }
+    };
+    await settleFrame();
     await ui.page.mouseMove(x, y);
     state.mouse = { x, y };
     await ui.page.mouseDown(x, y);
     await move(x + 12, y);
     await move(x + 14, y);
     await move(tx, ty);
+    await settleFrame();
     if (cancel) { await escape("rawKeyDown"); await move(tx + 1, ty); }
     await ui.page.mouseUp(tx, ty);
     state.mouse = null;

@@ -16,9 +16,13 @@ export async function verifyExternalDrop(ui) {
     return until(async () => (await saved()).lists.find(list => list.name === name), `${name} saved`);
   }
   const sidebar = id => revealSidebarControl(ui, named(`NavigateList(${id})`), `external-drop destination ${id}`);
-  async function openList(id) {
-    const point = center(await sidebar(id));
-    await page.click(point.x, point.y);
+  async function openList(list) {
+    const id = typeof list === "object" ? list.id : list;
+    await sidebar(id);
+    await clickControl(named(`NavigateList(${id})`), `open list ${id}`);
+    if (typeof list === "object" && list.name) {
+      await until(async () => (await snapshot()).elements.some(element => element.type === "TextBlock" && element.text === list.name && element.x > 280), `list ${list.name} opened`);
+    }
   }
   const tasks = async id => (await saved()).tasks.filter(task => task.list_id === id)
     .sort((a, b) => a.position - b.position || a.id - b.id);
@@ -100,7 +104,7 @@ export async function verifyExternalDrop(ui) {
   await capture("external-task-drop");
 
   for (const list of [destination, source]) {
-    await openList(list.id);
+    await openList(list);
     await clickControl(button("List options"), "external-drop fixture list options");
     await choose("Delete list");
     await clickControl(button("Delete"), "delete external-drop fixture list");

@@ -92,7 +92,7 @@ fn install_buttons(app: &Application) {
         "CheckBox.todo-completion",
         "ToggleButton.todo-star",
     ] {
-        let base = style(&selector)
+        let base = style(selector)
             .set(StyledElement::theme_property(), Some(flat_button_theme()))
             .set(TemplatedControl::background_property(), "Transparent")
             .set(TemplatedControl::border_brush_property(), "Transparent")

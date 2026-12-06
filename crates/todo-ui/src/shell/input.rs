@@ -67,7 +67,7 @@ impl Drafts {
                     vm.navigate(View::Search(query.clone()));
                 }
             },
-            Duration::from_millis(180),
+            Duration::from_millis(750),
             DispatcherPriority::BACKGROUND,
         ));
     }

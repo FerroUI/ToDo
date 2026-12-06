@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { sleep } from "../../FerroUI/scripts/browser/harness.mjs";
 import { button, center, noDetails } from "./touch-input.mjs";
 import { dropMarker, endSelection, noTransient, topTasks } from "./touch-combination-helpers.mjs";
 import { prepareTabInterruption } from "./tab-interruption.mjs";
@@ -10,7 +11,7 @@ export async function verifyPenCancellation(ctx) {
   const { page, touch, saved, snapshot, control, until, capture } = ctx;
   const tabs = await prepareTabInterruption(ctx);
   let down = false, last = { x: 0, y: 0 };
-  const send = async (type, point = last) => {
+  const send = async (type, point = last, settle = true) => {
     last = point;
     const result = await page.send("Input.dispatchMouseEvent", {
       type, ...point, pointerType: "pen", button: type === "mouseMoved" ? "none" : "left",
@@ -19,9 +20,15 @@ export async function verifyPenCancellation(ctx) {
     });
     assert(!result.error, result.error?.message);
     down = type !== "mouseReleased";
-    await touch.frame();
+    if (settle) await touch.frame();
   };
-  const penTap = async point => { await send("mousePressed", point); await send("mouseReleased"); };
+  const penTap = async point => {
+    await touch.frame();
+    const pressed = send("mousePressed", point, false);
+    const released = send("mouseReleased", point, true);
+    await pressed;
+    await released;
+  };
   let failure;
   try {
     await runPointerStage(ctx, "pen cancellation and tab interruption", async () => {
@@ -31,13 +38,29 @@ export async function verifyPenCancellation(ctx) {
       await touch.tapControl(button("Close details"), "close pen-opened details");
       for (const penFirst of [true, false]) {
         const first = center(await ctx.row(tasks[0].title)), second = center(await ctx.row(tasks[1].title));
-        if (penFirst) { await send("mousePressed", first); await touch.start(second); }
-        else { await touch.start(first); await send("mousePressed", second); }
+        await touch.frame();
+        // Pipeline both contacts without a SwiftShader frame stall in between so the
+        // first contact cannot trip the 300ms Holding timer before the second lands.
+        if (penFirst) {
+          const pen = send("mousePressed", first, false);
+          const finger = touch.start(second);
+          await pen;
+          await finger;
+        } else {
+          const finger = touch.start(first);
+          const pen = send("mousePressed", second, false);
+          await finger;
+          await pen;
+        }
+        await touch.frame();
         await send("mouseReleased"); await touch.end();
         await noDetails(ctx, "mixed pen/finger releases do not activate either task");
         await noTransient(ctx, "mixed pen/finger contact clears feedback");
         assert.deepEqual(await saved(), baseline, "mixed-device cancellation keeps every saved field");
       }
+      // Clear the native 500ms double-tap window from the preceding pen release at the
+      // same row so the next press begins a fresh click_count=1 Holding gesture.
+      await sleep(550);
       await send("mousePressed", center(await ctx.row(tasks[1].title)));
       await control(button("Exit task selection"), "native pen Holding enters selection");
       const row = await ctx.row(tasks[0].title), point = { x: center(row).x, y: row.y + row.height * .2 };
@@ -54,7 +77,11 @@ export async function verifyPenCancellation(ctx) {
 
       // A native Button owns capture without an app row recognizer. Tab blur
       // must retire that pen too, otherwise the late Up can click the button.
-      await send("mousePressed", center(await control(button("List options"), "list options before pen interruption")));
+      // Avoid waiting a full SwiftShader frame before deactivating the tab so
+      // the 300ms Holding timer cannot open the menu before blur arrives.
+      const listOptionsPoint = center(await control(button("List options"), "list options before pen interruption"));
+      await touch.frame();
+      await send("mousePressed", listOptionsPoint, false);
       await tabs.deactivate("pen tab actually loses activation");
       await tabs.restore("pen tab returns to the foreground");
       await send("mouseReleased");

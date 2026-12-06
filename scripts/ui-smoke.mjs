@@ -118,6 +118,8 @@ try {
     // Preserve the real held button; harness mouseMove intentionally describes an ordinary hover.
     const move = (x, y) => page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, buttons: 1, pointerType: "mouse" });
     const escape = type => page.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    const settleFrame = () => page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
+    await settleFrame();
     await page.mouseMove(x, y);
     await page.mouseDown(x, y);
     await move(x + 12, y); // Cross the source threshold, then enter the framework drag route.
@@ -126,6 +128,7 @@ try {
     if (cancel) { await escape("rawKeyDown"); await move(tx + 1, ty); }
     await page.mouseUp(tx, ty);
     if (cancel) await escape("keyUp");
+    await page.mouseMove(1, 1);
     await sleep(100);
   };
   const testList = (await saved()).lists.find(list => list.name === "Test list");

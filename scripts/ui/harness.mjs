@@ -10,7 +10,7 @@ import { inputTraceScript } from "./input-diagnostics.mjs";
 export async function createHarness(site, output) {
   await mkdir(output, { recursive: true });
   const page = boundPage(await open(site, { query: "?nooffline=1", width: 1280, height: 800,
-    network: true, navigate: false, initScript: inputTraceScript }));
+    network: true, navigate: false, initScript: inputTraceScript }), 60_000);
   const failures = [], requests = new Map();
   page.on("Network.requestWillBeSent", event => requests.set(event.requestId, event.request.url));
   page.on("Network.responseReceived", event => {
@@ -28,14 +28,21 @@ export async function createHarness(site, output) {
     const errors = [...failures, ...page.errors];
     if (errors.length) throw new Error(errors.join("\n"));
   }
-  async function until(check, label, timeout = 10000) {
+  async function until(check, label, timeout = 60000) {
     const end = Date.now() + timeout;
     let lastError;
     while (Date.now() < end) {
       healthy();
       try { const value = await withDeadline(check, `condition: ${label}`, Math.max(1, end - Date.now())); if (value) return value; }
       catch (error) { lastError = error; }
-      await sleep(75);
+      // Yield to a browser animation frame when visible so polling inspectView()
+      // cannot starve SwiftShader layout/render updates (TransformedBounds).
+      const remaining = Math.max(1, end - Date.now());
+      await withDeadline(
+        () => page.evaluate("new Promise(r => document.visibilityState === 'visible' ? requestAnimationFrame(() => setTimeout(r, 50)) : setTimeout(r, 75))"),
+        `frame: ${label}`,
+        Math.min(5000, remaining),
+      ).catch(() => sleep(75));
     }
     throw new Error(`Timed out: ${label}${lastError ? ` (${lastError.message})` : ""}`);
   }
@@ -58,8 +65,11 @@ export async function createHarness(site, output) {
     // WinUI string content uses AccessText for access-key labels.
     await clickControl(element => /(?:TextBlock|AccessText)$/.test(element.type) && element.text === text, text);
   }
+  const settleFrame = () => page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
   async function clickControl(match, label) {
-    const element = await control(match, label);
+    let element = await control(match, label);
+    await settleFrame();
+    element = (await snapshot())?.elements.find(candidate => candidate.hit && match(candidate)) ?? element;
     await page.click(element.x + element.width / 2, element.y + element.height / 2);
   }
   async function focusControl(match, label) {
@@ -71,7 +81,9 @@ export async function createHarness(site, output) {
     throw new Error(`Cannot reach ${label} with keyboard navigation`);
   }
   async function edit(name, text, enter = false) {
-    const field = await control(element => element.name === name, name);
+    let field = await control(element => element.name === name, name);
+    await settleFrame();
+    field = (await snapshot())?.elements.find(candidate => candidate.hit && candidate.name === name) ?? field;
     await page.click(field.x + field.width / 2, field.y + field.height / 2);
     await page.press("a", ["ctrl"]);
     await typeText(page, text);
@@ -87,6 +99,9 @@ export async function createHarness(site, output) {
     await ready();
   }
   async function resize(width, height = 800) {
+    // Move pointer out of any previously clicked control so hover tooltips cannot linger over
+    // newly revealed controls during slow software-WebGPU resize frames.
+    await page.mouseMove(0, 0);
     await page.resize(width, height);
     await until(async () => {
       const view = await snapshot();

@@ -19,7 +19,8 @@ todo-controls.workspace = true
 todo-ui.workspace = true
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
-ferroui-browser.workspace = true
+ferroui-browser = { workspace = true, default-features = false, features = ["progpu"] }
+ferroui-progpu.workspace = true
 ferroui-fonts-inter.workspace = true
 wasm-bindgen.workspace = true
 serde_json.workspace = true

@@ -55,7 +55,10 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          submodules: recursive
+          submodules: true
+      - name: Initialize nested ProGPU submodule
+        shell: bash
+        run: git -C FerroUI submodule update --init third_party/ProGPU
       - name: Select isolated package staging directory
         shell: bash
         run: printf '%s\n' "TODO_NATIVE_STAGE=$RUNNER_TEMP/todo-native-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
