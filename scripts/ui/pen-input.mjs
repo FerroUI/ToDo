@@ -77,7 +77,11 @@ export async function verifyPenCancellation(ctx) {
 
       // A native Button owns capture without an app row recognizer. Tab blur
       // must retire that pen too, otherwise the late Up can click the button.
-      await send("mousePressed", center(await control(button("List options"), "list options before pen interruption")));
+      // Avoid waiting a full SwiftShader frame before deactivating the tab so
+      // the 300ms Holding timer cannot open the menu before blur arrives.
+      const listOptionsPoint = center(await control(button("List options"), "list options before pen interruption"));
+      await touch.frame();
+      await send("mousePressed", listOptionsPoint, false);
       await tabs.deactivate("pen tab actually loses activation");
       await tabs.restore("pen tab returns to the foreground");
       await send("mouseReleased");

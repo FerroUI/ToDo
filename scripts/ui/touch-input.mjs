@@ -70,6 +70,16 @@ export function touchInput(ui) {
     await started;
     await ended;
   }
+  async function doubleTap(point) {
+    await frame();
+    // Pipeline both taps together so a slow software-WebGPU frame cannot trip
+    // the 300ms Holding timer or exceed the 500ms native double-tap window.
+    const s1 = start(point);
+    const e1 = finish(false, { settle: false });
+    const s2 = start(point);
+    const e2 = finish(false, { settle: true });
+    await Promise.all([s1, e1, s2, e2]);
+  }
   async function tapControl(match, label) {
     const target = await control(match, label);
     await tap(center(target));
@@ -87,7 +97,7 @@ export function touchInput(ui) {
     await finish(cancel);
   }
   return { start, startContacts, move, moveContact, addContact, releaseContact,
-    end: options => finish(false, options), cancel: options => finish(true, options), tap, tapControl, swipe, frame };
+    end: options => finish(false, options), cancel: options => finish(true, options), tap, doubleTap, tapControl, swipe, frame };
 }
 
 export async function noDetails(ui, label) {
