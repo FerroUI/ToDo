@@ -23,7 +23,12 @@ export async function verifyDrafts(ui, taskId) {
   await control(element => element.name === "NewTask", "list composer after closing details");
 
   const query = "Unsubmitted narrow search";
-  await edit("SearchTasks", query);
+  // Focus SearchTasks first, then insert the query atomically so the 180ms desktop
+  // search debounce is still pending when the compact resize arrives under SwiftShader.
+  await ui.clickControl(element => element.name === "SearchTasks", "SearchTasks");
+  await page.press("a", ["ctrl"]);
+  const inserted = await page.send("Input.insertText", { text: query });
+  assert(!inserted?.error, inserted?.error?.message);
   // Do not wait for another control: resize while the desktop debounce is pending.
   await resize(390, 844);
   await sleep(250);
