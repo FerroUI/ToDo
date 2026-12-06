@@ -125,10 +125,10 @@ try {
     await move(x + 12, y); // Cross the source threshold, then enter the framework drag route.
     await move(x + 14, y);
     await move(tx, ty);
-    await settleFrame();
     if (cancel) { await escape("rawKeyDown"); await move(tx + 1, ty); }
     await page.mouseUp(tx, ty);
     if (cancel) await escape("keyUp");
+    await page.mouseMove(1, 1);
     await sleep(100);
   };
   const testList = (await saved()).lists.find(list => list.name === "Test list");
