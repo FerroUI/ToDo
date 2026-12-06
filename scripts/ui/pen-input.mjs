@@ -10,7 +10,7 @@ export async function verifyPenCancellation(ctx) {
   const { page, touch, saved, snapshot, control, until, capture } = ctx;
   const tabs = await prepareTabInterruption(ctx);
   let down = false, last = { x: 0, y: 0 };
-  const send = async (type, point = last) => {
+  const send = async (type, point = last, settle = true) => {
     last = point;
     const result = await page.send("Input.dispatchMouseEvent", {
       type, ...point, pointerType: "pen", button: type === "mouseMoved" ? "none" : "left",
@@ -19,9 +19,15 @@ export async function verifyPenCancellation(ctx) {
     });
     assert(!result.error, result.error?.message);
     down = type !== "mouseReleased";
-    await touch.frame();
+    if (settle) await touch.frame();
   };
-  const penTap = async point => { await send("mousePressed", point); await send("mouseReleased"); };
+  const penTap = async point => {
+    await touch.frame();
+    const pressed = send("mousePressed", point, false);
+    const released = send("mouseReleased", point, true);
+    await pressed;
+    await released;
+  };
   let failure;
   try {
     await runPointerStage(ctx, "pen cancellation and tab interruption", async () => {
@@ -31,8 +37,21 @@ export async function verifyPenCancellation(ctx) {
       await touch.tapControl(button("Close details"), "close pen-opened details");
       for (const penFirst of [true, false]) {
         const first = center(await ctx.row(tasks[0].title)), second = center(await ctx.row(tasks[1].title));
-        if (penFirst) { await send("mousePressed", first); await touch.start(second); }
-        else { await touch.start(first); await send("mousePressed", second); }
+        await touch.frame();
+        // Pipeline both contacts without a SwiftShader frame stall in between so the
+        // first contact cannot trip the 300ms Holding timer before the second lands.
+        if (penFirst) {
+          const pen = send("mousePressed", first, false);
+          const finger = touch.start(second);
+          await pen;
+          await finger;
+        } else {
+          const finger = touch.start(first);
+          const pen = send("mousePressed", second, false);
+          await finger;
+          await pen;
+        }
+        await touch.frame();
         await send("mouseReleased"); await touch.end();
         await noDetails(ctx, "mixed pen/finger releases do not activate either task");
         await noTransient(ctx, "mixed pen/finger contact clears feedback");

@@ -35,7 +35,14 @@ export async function createHarness(site, output) {
       healthy();
       try { const value = await withDeadline(check, `condition: ${label}`, Math.max(1, end - Date.now())); if (value) return value; }
       catch (error) { lastError = error; }
-      await sleep(75);
+      // Yield to a browser animation frame when visible so polling inspectView()
+      // cannot starve SwiftShader layout/render updates (TransformedBounds).
+      const remaining = Math.max(1, end - Date.now());
+      await withDeadline(
+        () => page.evaluate("new Promise(r => document.visibilityState === 'visible' ? requestAnimationFrame(() => setTimeout(r, 50)) : setTimeout(r, 75))"),
+        `frame: ${label}`,
+        Math.min(5000, remaining),
+      ).catch(() => sleep(75));
     }
     throw new Error(`Timed out: ${label}${lastError ? ` (${lastError.message})` : ""}`);
   }

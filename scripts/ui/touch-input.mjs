@@ -62,8 +62,13 @@ export function touchInput(ui) {
     }
   }
   async function tap(point) {
-    await start(point);
-    await finish();
+    await frame();
+    // Pipeline touchEnd immediately behind touchStart so a slow software-WebGPU
+    // frame on pointerdown cannot trip the 300ms Holding recognizer.
+    const started = start(point);
+    const ended = finish();
+    await started;
+    await ended;
   }
   async function tapControl(match, label) {
     const target = await control(match, label);

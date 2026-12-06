@@ -133,21 +133,22 @@ export async function verifyBulkParity(ui) {
     const touch = touchInput(ui);
     await page.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 2 });
     try {
+      const waitHold = () => page.evaluate("new Promise(r => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(r)), 1000))");
+      await touch.frame();
+      await touch.frame();
       await touch.start(center(await control(button(a.title), "held selected task")));
       // The native Holding recognizer owns its 300ms timer. Selection already exists,
-      // so allow that timer and a SwiftShader frame before moving the same real contact.
-      await sleep(750);
-      await touch.frame();
-      await touch.frame();
+      // so wait on the browser clock after pointerdown so SwiftShader cannot starve it.
+      await waitHold();
       const target = await control(button(b.title), "touch block insertion target");
       await touch.move({ x: target.x + target.width / 2, y: target.y + target.height * .2 });
+      await until(async () => (await snapshot()).elements.some(element => /^TaskDrop(?:Before|After)$/.test(element.name || "")), "held touch drag displays insertion marker");
       await touch.end();
       await until(async () => JSON.stringify(await order(source.id)) === JSON.stringify([copies[0].id, a.id, d.id, copies[1].id]), "held touch drag preserves both selected tasks");
       const beforeTouchCancel = await saved();
+      await touch.frame();
       await touch.start(center(await control(button(a.title), "held task for cancellation")));
-      await sleep(750);
-      await touch.frame();
-      await touch.frame();
+      await waitHold();
       const cancelTarget = await control(button(c.title), "cancelled touch target");
       await touch.move({ x: cancelTarget.x + cancelTarget.width / 2, y: cancelTarget.y + cancelTarget.height * .2 });
       await touch.cancel();
