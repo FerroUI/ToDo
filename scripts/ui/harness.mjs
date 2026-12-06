@@ -58,21 +58,9 @@ export async function createHarness(site, output) {
     // WinUI string content uses AccessText for access-key labels.
     await clickControl(element => /(?:TextBlock|AccessText)$/.test(element.type) && element.text === text, text);
   }
-  const settleFrame = () => page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
-  async function clickPoint(x, y, settle = true) {
-    // Wait for two animation frames so composition hit-test targets reflect the latest layout
-    // before pointer release even when software WebGPU (SwiftShader) stalls rAF.
-    if (settle) await settleFrame();
-    await page.mouseMove(x, y);
-    await page.mouseDown(x, y);
-    await page.mouseUp(x, y);
-    await sleep(150);
-  }
   async function clickControl(match, label) {
-    let element = await control(match, label);
-    await settleFrame();
-    element = (await snapshot())?.elements.find(candidate => candidate.hit && match(candidate)) ?? element;
-    await clickPoint(element.x + element.width / 2, element.y + element.height / 2, false);
+    const element = await control(match, label);
+    await page.click(element.x + element.width / 2, element.y + element.height / 2);
   }
   async function focusControl(match, label) {
     for (let tabs = 0; tabs <= 24; tabs++) {
@@ -83,10 +71,8 @@ export async function createHarness(site, output) {
     throw new Error(`Cannot reach ${label} with keyboard navigation`);
   }
   async function edit(name, text, enter = false) {
-    let field = await control(element => element.name === name, name);
-    await settleFrame();
-    field = (await snapshot())?.elements.find(candidate => candidate.hit && candidate.name === name) ?? field;
-    await clickPoint(field.x + field.width / 2, field.y + field.height / 2, false);
+    const field = await control(element => element.name === name, name);
+    await page.click(field.x + field.width / 2, field.y + field.height / 2);
     await page.press("a", ["ctrl"]);
     await typeText(page, text);
     // Empty typing emits no key, so explicitly remove the selected contents.
