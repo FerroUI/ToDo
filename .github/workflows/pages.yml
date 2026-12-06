@@ -3,6 +3,7 @@ name: Build and publish
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -26,7 +27,13 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          submodules: recursive
+          submodules: true
+      - name: Initialize nested ProGPU submodule
+        run: git -C FerroUI submodule update --init third_party/ProGPU
+      - name: Install native build tools and Vulkan SwiftShader drivers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build libvulkan1 mesa-vulkan-drivers
       - uses: ./.github/actions/browser-toolchain
         id: toolchain
       - name: Check task state and synchronization
@@ -58,6 +65,7 @@ jobs:
           path: target/browser/todo-browser
 
   deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     permissions:

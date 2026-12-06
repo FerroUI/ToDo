@@ -14,6 +14,7 @@ use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_controls::{AppBuilder, Application, Control, TopLevel, Window};
 use ferroui_desktop::AppBuilderDesktopExtensions;
 use ferroui_fonts_inter::AppBuilderExtension;
+use ferroui_progpu::ProGpuApplicationExtensions;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
@@ -59,6 +60,7 @@ fn main() {
     let scheduler_lifetime = scheduler.clone();
     AppBuilder::configure::<Application>()
         .use_platform_detect()
+        .use_progpu()
         .with_inter_font()
         .with(Rc::new(todo_controls::font_options()))
         .configure_fonts(|manager| {

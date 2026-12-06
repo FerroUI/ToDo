@@ -7,6 +7,7 @@ mod host;
 use ferroui_browser::{BrowserAccessibilityMode, BrowserAppBuilder, BrowserPlatformOptions};
 use ferroui_controls::AppBuilder;
 use ferroui_fonts_inter::AppBuilderExtension;
+use ferroui_progpu::ProGpuApplicationExtensions;
 use std::{cell::RefCell, rc::Rc};
 use wasm_bindgen::prelude::*;
 
@@ -20,6 +21,7 @@ pub fn run_main(query: &str, emoji_font: Vec<u8>, cjk_font: Vec<u8>) -> Result<(
     let font_error = Rc::new(RefCell::new(None));
     let font_result = font_error.clone();
     let font_bytes = RefCell::new(Some((emoji_font, cjk_font)));
+    ferroui_browser::register_progpu_renderer(|builder| builder.use_progpu());
     AppBuilder::configure::<app::App>()
         .with_inter_font()
         .with(Rc::new(todo_controls::font_options()))
