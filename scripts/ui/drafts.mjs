@@ -25,7 +25,7 @@ export async function verifyDrafts(ui, taskId) {
   const query = "Unsubmitted narrow search";
   // Focus SearchTasks and drain pending SwiftShader frames before requesting the compact
   // resize and inserting the query together so ResizeObserver delivers the narrow viewport
-  // before the 350ms desktop search debounce fires under software WebGPU.
+  // before the desktop search debounce fires under software WebGPU.
   await ui.clickControl(element => element.name === "SearchTasks", "SearchTasks");
   await page.press("a", ["ctrl"]);
   await page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
@@ -36,7 +36,7 @@ export async function verifyDrafts(ui, taskId) {
   assert(!inserted?.error, inserted?.error?.message);
   await until(async () => Math.abs((await snapshot()).width - 390) < 1, "the 390 × 844 viewport");
   await page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
-  await sleep(450);
+  await sleep(850);
   const title = (await saved()).tasks.find(task => task.id === taskId).title;
   await control(element => element.type.endsWith("TextBlock") && element.text === title,
     "the original list stays active after the desktop search timer fires at a compact width");
