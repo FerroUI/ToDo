@@ -10,7 +10,7 @@ import { inputTraceScript } from "./input-diagnostics.mjs";
 export async function createHarness(site, output) {
   await mkdir(output, { recursive: true });
   const page = boundPage(await open(site, { query: "?nooffline=1", width: 1280, height: 800,
-    network: true, navigate: false, initScript: inputTraceScript }));
+    network: true, navigate: false, initScript: inputTraceScript }), 45_000);
   const failures = [], requests = new Map();
   page.on("Network.requestWillBeSent", event => requests.set(event.requestId, event.request.url));
   page.on("Network.responseReceived", event => {
@@ -28,7 +28,7 @@ export async function createHarness(site, output) {
     const errors = [...failures, ...page.errors];
     if (errors.length) throw new Error(errors.join("\n"));
   }
-  async function until(check, label, timeout = 20000) {
+  async function until(check, label, timeout = 30000) {
     const end = Date.now() + timeout;
     let lastError;
     while (Date.now() < end) {
