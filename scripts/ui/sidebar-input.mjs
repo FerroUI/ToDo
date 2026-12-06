@@ -9,6 +9,7 @@ export async function dragSidebar(ui, from, to, { fraction = 0.5, cancel = false
 export async function rightClick(ui, match) {
   const item = await revealSidebarControl(ui, match, "navigation context target");
   const x = item.x + item.width / 2, y = item.y + item.height / 2;
+  await ui.page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
   await ui.page.mouseMove(x, y);
   for (const [type, buttons] of [["mousePressed", 2], ["mouseReleased", 0]]) {
     await ui.page.send("Input.dispatchMouseEvent", { type, x, y, button: "right", buttons, clickCount: 1, pointerType: "mouse" });

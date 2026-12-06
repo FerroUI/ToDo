@@ -58,9 +58,12 @@ export async function createHarness(site, output) {
     // WinUI string content uses AccessText for access-key labels.
     await clickControl(element => /(?:TextBlock|AccessText)$/.test(element.type) && element.text === text, text);
   }
+  const settleFrame = () => page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
   async function clickPoint(x, y) {
+    // Wait for two animation frames so composition hit-test targets reflect the latest layout
+    // before pointer release even when software WebGPU (SwiftShader) stalls rAF.
+    await settleFrame();
     await page.mouseMove(x, y);
-    await page.evaluate("new Promise(r => setTimeout(r, 0))");
     await page.mouseDown(x, y);
     await page.mouseUp(x, y);
     await sleep(150);

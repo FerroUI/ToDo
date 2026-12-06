@@ -9,6 +9,7 @@ export async function verifyNativeMenus(ui) {
   const rightClick = async (match, label) => {
     const element = await control(match, label);
     const x = element.x + element.width / 2, y = element.y + element.height / 2;
+    await page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
     await page.mouseMove(x, y);
     for (const [type, buttons] of [["mousePressed", 2], ["mouseReleased", 0]]) {
       await page.send("Input.dispatchMouseEvent", { type, x, y, button: "right", buttons, clickCount: 1, pointerType: "mouse" });
