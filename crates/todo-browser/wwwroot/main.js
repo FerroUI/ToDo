@@ -24,7 +24,9 @@ try {
     attachPush(runtime);
     attachNavigation(runtime);
     void attachMicrosoft(runtime, { workspaceChanged: acceptWorkspaceStorage });
-    new ResizeObserver(() => runtime.resizeWindow(width())).observe(document.getElementById("out"));
+    const syncViewport = () => runtime.resizeWindow(width());
+    new ResizeObserver(syncViewport).observe(document.getElementById("out"));
+    window.addEventListener("resize", syncViewport);
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", event => runtime.updateTheme(event.matches));
     const tick = () => {
       const now = new Date();

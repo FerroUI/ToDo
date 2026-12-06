@@ -29,9 +29,9 @@ export async function verifyDrafts(ui, taskId) {
   await ui.clickControl(element => element.name === "SearchTasks", "SearchTasks");
   await page.press("a", ["ctrl"]);
   await page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
-  const [, inserted] = await Promise.all([
-    page.resize(390, 844),
+  const [inserted] = await Promise.all([
     page.send("Input.insertText", { text: query }),
+    page.resize(390, 844),
   ]);
   assert(!inserted?.error, inserted?.error?.message);
   await until(async () => Math.abs((await snapshot()).width - 390) < 1, "the 390 × 844 viewport");
