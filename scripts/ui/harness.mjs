@@ -101,6 +101,9 @@ export async function createHarness(site, output) {
     await ready();
   }
   async function resize(width, height = 800) {
+    // Move pointer out of any previously clicked control so hover tooltips cannot linger over
+    // newly revealed controls during slow software-WebGPU resize frames.
+    await page.mouseMove(0, 0);
     await page.resize(width, height);
     await until(async () => {
       const view = await snapshot();
