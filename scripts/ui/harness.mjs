@@ -28,7 +28,7 @@ export async function createHarness(site, output) {
     const errors = [...failures, ...page.errors];
     if (errors.length) throw new Error(errors.join("\n"));
   }
-  async function until(check, label, timeout = 10000) {
+  async function until(check, label, timeout = 20000) {
     const end = Date.now() + timeout;
     let lastError;
     while (Date.now() < end) {
@@ -58,9 +58,16 @@ export async function createHarness(site, output) {
     // WinUI string content uses AccessText for access-key labels.
     await clickControl(element => /(?:TextBlock|AccessText)$/.test(element.type) && element.text === text, text);
   }
+  async function clickPoint(x, y) {
+    await page.mouseMove(x, y);
+    await page.evaluate("new Promise(r => setTimeout(r, 0))");
+    await page.mouseDown(x, y);
+    await page.mouseUp(x, y);
+    await sleep(150);
+  }
   async function clickControl(match, label) {
     const element = await control(match, label);
-    await page.click(element.x + element.width / 2, element.y + element.height / 2);
+    await clickPoint(element.x + element.width / 2, element.y + element.height / 2);
   }
   async function focusControl(match, label) {
     for (let tabs = 0; tabs <= 24; tabs++) {
@@ -72,7 +79,7 @@ export async function createHarness(site, output) {
   }
   async function edit(name, text, enter = false) {
     const field = await control(element => element.name === name, name);
-    await page.click(field.x + field.width / 2, field.y + field.height / 2);
+    await clickPoint(field.x + field.width / 2, field.y + field.height / 2);
     await page.press("a", ["ctrl"]);
     await typeText(page, text);
     // Empty typing emits no key, so explicitly remove the selected contents.

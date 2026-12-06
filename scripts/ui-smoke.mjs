@@ -119,10 +119,12 @@ try {
     const move = (x, y) => page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, buttons: 1, pointerType: "mouse" });
     const escape = type => page.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
     await page.mouseMove(x, y);
+    await page.evaluate("new Promise(r => setTimeout(r, 0))");
     await page.mouseDown(x, y);
     await move(x + 12, y); // Cross the source threshold, then enter the framework drag route.
     await move(x + 14, y);
     await move(tx, ty);
+    await page.evaluate("new Promise(r => setTimeout(r, 0))");
     if (cancel) { await escape("rawKeyDown"); await move(tx + 1, ty); }
     await page.mouseUp(tx, ty);
     if (cancel) await escape("keyUp");
