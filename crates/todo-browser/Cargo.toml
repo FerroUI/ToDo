@@ -21,7 +21,9 @@ ferroui-base.workspace = true
 ferroui-controls.workspace = true
 ferroui-browser = { workspace = true, default-features = false, features = ["progpu"] }
 ferroui-progpu.workspace = true
-ferroui-fonts-inter.workspace = true
+# The four standard weights of Inter: To Do names no Thin or Light. A path dependency, because the
+# workspace entry keeps the default features (FerroUI/docs/apps.md, section 5).
+ferroui-fonts-inter = { path = "../../FerroUI/src/FerroUI.Fonts.Inter", default-features = false }
 wasm-bindgen.workspace = true
 serde_json.workspace = true
 chrono.workspace = true
